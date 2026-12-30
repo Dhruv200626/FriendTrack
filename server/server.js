@@ -18,6 +18,7 @@ dotenv.config();
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const friendRoutes = require("./routes/friendRoutes");
 
 // ==========================================
 // INITIALIZE EXPRESS SERVER
@@ -104,6 +105,7 @@ app.get("/", (req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/friends", friendRoutes);
 
 // Future routes
 // app.use("/api/friends", friendRoutes);

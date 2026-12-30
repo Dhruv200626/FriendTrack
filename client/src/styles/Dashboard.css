@@ -1,12 +1,28 @@
+/* =====================================
+   MAIN DASHBOARD
+===================================== */
+
 .dashboard {
   display: flex;
   height: 100vh;
   height: 100dvh;
-  background: #f1f5f9;
+  background: #f5f7fb;
   overflow: hidden;
 }
 
-/* SIDEBAR */
+.dashboard button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dashboard button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   SIDEBAR
+===================================== */
 
 .sidebar {
   position: relative;
@@ -65,13 +81,17 @@
   place-items: center;
   color: #64748b;
   box-shadow: 0 3px 8px #00000010;
+  transition: 0.3s;
 }
 
 .collapse-btn:hover {
   color: #2563eb;
+  background: #eff6ff;
 }
 
-/* NAVIGATION */
+/* =====================================
+   NAVIGATION
+===================================== */
 
 .sidebar-menu {
   display: flex;
@@ -97,6 +117,7 @@
 .menu-item:hover {
   background: #f1f5f9;
   color: #2563eb;
+  transform: translateX(3px);
 }
 
 .menu-item.active {
@@ -109,7 +130,9 @@
   flex-shrink: 0;
 }
 
-/* SIDEBAR PROFILE */
+/* =====================================
+   SIDEBAR PROFILE
+===================================== */
 
 .sidebar-bottom {
   margin-top: auto;
@@ -125,9 +148,9 @@
 
 .avatar,
 .header-avatar {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
   background: #dbeafe;
   color: #2563eb;
   border-radius: 50%;
@@ -136,6 +159,14 @@
   font-weight: 700;
   font-size: 18px;
   border: none;
+}
+
+.header-avatar {
+  transition: 0.3s;
+}
+
+.header-avatar:hover {
+  transform: scale(1.08);
 }
 
 .profile-info {
@@ -189,7 +220,9 @@
   justify-content: center;
 }
 
-/* MAIN DASHBOARD */
+/* =====================================
+   MAIN CONTENT
+===================================== */
 
 .dashboard-main {
   flex: 1;
@@ -206,6 +239,11 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #e2e8f0;
+  gap: 15px;
+}
+
+.header-title {
+  min-width: 0;
 }
 
 .dashboard-header h1 {
@@ -240,7 +278,15 @@
   white-space: nowrap;
 }
 
-/* MAP */
+.dashboard-content {
+  padding: 32px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* =====================================
+   MAP SECTION
+===================================== */
 
 .map-section {
   flex: 1;
@@ -285,7 +331,7 @@
   transform: translateY(-2px);
 }
 
-/* LOCATION CARD */
+/* LOCATION INFORMATION CARD */
 
 .location-card {
   position: absolute;
@@ -333,13 +379,308 @@
   padding: 8px;
 }
 
-/* PROFILE PAGE */
-
-.dashboard-content {
-  padding: 30px;
-  flex: 1;
-  overflow-y: auto;
+.hide-location:hover {
+  color: #dc2626;
 }
+
+/* =====================================
+   FRIENDS PAGE
+===================================== */
+
+.friends-container {
+  max-width: 850px;
+  margin: 15px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.search-card,
+.my-id-card {
+  background: #ffffff;
+  padding: 32px;
+  border-radius: 22px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 25px #0f172a05;
+  animation: slideUp 0.4s ease;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.section-icon {
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  color: #2563eb;
+  border-radius: 16px;
+}
+
+.section-heading h2 {
+  font-size: 22px;
+  color: #0f172a;
+  letter-spacing: -0.5px;
+}
+
+.section-heading p {
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 5px;
+}
+
+/* FRIEND SEARCH */
+
+.friend-search {
+  display: flex;
+  gap: 15px;
+  margin-top: 28px;
+}
+
+.friend-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  color: #64748b;
+  transition: 0.3s;
+}
+
+.friend-input:focus-within {
+  border-color: #2563eb;
+  background: white;
+  box-shadow: 0 0 0 4px #2563eb12;
+  color: #2563eb;
+}
+
+.friend-input input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.friend-input input::placeholder {
+  color: #94a3b8;
+}
+
+.search-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  height: 54px;
+  padding: 0 28px;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.search-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px #2563eb30;
+}
+
+/* =====================================
+   SEARCH RESULT
+===================================== */
+
+.search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px;
+  margin-top: 25px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  animation: slideUp 0.35s ease;
+  flex-wrap: wrap;
+}
+
+.friend-user {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.friend-avatar {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    135deg,
+    #dbeafe,
+    #e0e7ff
+  );
+  color: #2563eb;
+  border-radius: 50%;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.friend-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.friend-details h3 {
+  font-size: 17px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.friend-details p {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 5px;
+  font-family: monospace;
+}
+
+/* ADD FRIEND BUTTON */
+
+.add-friend-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 13px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.add-friend-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px #2563eb25;
+}
+
+/* REQUEST STATUS */
+
+.request-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 30px;
+}
+
+.request-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.request-status.accepted {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.request-status.received {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+/* =====================================
+   FRIEND MESSAGES
+===================================== */
+
+.friend-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  font-size: 14px;
+  animation: slideUp 0.3s ease;
+}
+
+.friend-message.success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.friend-message.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+/* =====================================
+   FRIEND ID CARD
+===================================== */
+
+.friend-id-box {
+  background: #eff6ff;
+  color: #2563eb;
+  margin: 25px 0 0;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+
+.friend-id-box button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: none;
+  background: #ffffff;
+  color: #2563eb;
+  padding: 10px 15px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.friend-id-box button:hover {
+  background: #2563eb;
+  color: white;
+}
+
+/* =====================================
+   PROFILE PAGE
+===================================== */
 
 .profile-card {
   background: white;
@@ -348,95 +689,128 @@
   padding: 40px;
   text-align: center;
   border-radius: 24px;
+  border: 1px solid #e2e8f0;
   box-shadow: 0 10px 35px #00000008;
   animation: slideUp 0.4s ease;
   overflow-wrap: anywhere;
 }
 
 .large-avatar {
-  width: 95px;
-  height: 95px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
-  background: #dbeafe;
-  color: #2563eb;
-  font-size: 38px;
+  background: linear-gradient(
+    135deg,
+    #2563eb,
+    #6366f1
+  );
+  color: white;
+  font-size: 40px;
   font-weight: 700;
   display: grid;
   place-items: center;
   margin: 0 auto 22px;
+  box-shadow: 0 12px 25px #2563eb30;
 }
 
 .profile-card h2 {
-  font-size: 26px;
+  font-size: 27px;
   color: #0f172a;
+  letter-spacing: -0.5px;
 }
 
-.profile-card p {
+.profile-email {
   color: #64748b;
-  margin-top: 10px;
-  line-height: 1.6;
+  margin-top: 8px;
+  font-size: 15px;
 }
 
-.friend-id-box {
-  background: #eff6ff;
-  color: #2563eb;
-  margin: 25px 0;
-  border-radius: 14px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  font-family: monospace;
+.profile-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 28px 0;
 }
 
-.friend-id-box button {
-  background: transparent;
-  color: #2563eb;
-  border: none;
+.profile-card h4 {
+  color: #334155;
+  font-size: 15px;
+}
+
+.profile-card .friend-id-box {
+  margin: 20px 0 25px;
 }
 
 .profile-logout {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
   background: #fef2f2;
   color: #dc2626;
   border: none;
-  padding: 15px;
+  padding: 16px;
   border-radius: 12px;
   margin-top: 25px;
   font-size: 15px;
   font-weight: 600;
+  transition: 0.3s;
 }
 
-/* ERRORS */
+.profile-logout:hover {
+  background: #dc2626;
+  color: white;
+}
+
+/* =====================================
+   GLOBAL ERROR
+===================================== */
 
 .dashboard-error {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 12px;
   background: #fef2f2;
   color: #dc2626;
   padding: 14px 20px;
   margin: 15px 22px 0;
   border-radius: 12px;
+  border: 1px solid #fecaca;
+  font-size: 14px;
+}
+
+.dashboard-error span {
+  flex: 1;
 }
 
 .dashboard-error button {
   border: none;
   background: transparent;
   color: #dc2626;
-  font-size: 24px;
 }
 
-/* ANIMATION */
+/* =====================================
+   ANIMATIONS
+===================================== */
+
+.spin-icon {
+  animation: rotateIcon 0.8s linear infinite;
+}
+
+@keyframes rotateIcon {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(18px);
   }
 
   to {
@@ -445,7 +819,9 @@
   }
 }
 
-/* MOBILE RESPONSIVE */
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
 
 @media (max-width: 768px) {
 
@@ -456,8 +832,8 @@
   .sidebar,
   .sidebar.collapsed {
     width: 100%;
-    height: 72px;
-    padding: 8px 15px;
+    height: 75px;
+    padding: 8px 12px;
     border-top: 1px solid #e2e8f0;
   }
 
@@ -475,8 +851,8 @@
   .sidebar .menu-item {
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
-    padding: 8px 18px;
+    gap: 5px;
+    padding: 8px 15px;
     font-size: 11px;
   }
 
@@ -498,6 +874,12 @@
 
   .header-actions {
     gap: 10px;
+  }
+
+  .header-avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
   }
 
   .privacy-status {
@@ -529,6 +911,57 @@
     padding: 15px;
   }
 
+  .friends-container {
+    margin: 5px auto;
+    gap: 18px;
+  }
+
+  .search-card,
+  .my-id-card {
+    padding: 20px;
+    border-radius: 18px;
+  }
+
+  .section-heading h2 {
+    font-size: 19px;
+  }
+
+  .section-heading p {
+    font-size: 13px;
+  }
+
+  .section-icon {
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+  }
+
+  .friend-search {
+    flex-direction: column;
+  }
+
+  .friend-input {
+    flex: none;
+  }
+
+  .friend-input input {
+    font-size: 16px;
+  }
+
+  .search-btn {
+    width: 100%;
+  }
+
+  .search-result {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .add-friend-btn {
+    width: 100%;
+  }
+
   .profile-card {
     padding: 25px;
     margin: 20px auto;
@@ -536,5 +969,21 @@
 
   .friend-id-box {
     font-size: 15px;
+    padding: 14px;
+    flex-wrap: wrap;
   }
+
+  .friend-id-box button {
+    padding: 9px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .dashboard * {
+    animation: none !important;
+    transition: none !important;
+  }
+
 }

@@ -7,7 +7,18 @@ import {
   Users,
   MapPin,
   Check,
-  EyeOff
+  EyeOff,
+  Search,
+  UserPlus,
+  UserCheck,
+  Clock,
+  Mail,
+  LogOut,
+  LoaderCircle,
+  X,
+  CheckCircle,
+  AlertCircle,
+  Fingerprint
 } from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
@@ -18,6 +29,10 @@ import API from "../services/api";
 import "../styles/Dashboard.css";
 
 function Dashboard({ user, setUser }) {
+
+  // =====================================
+  // DASHBOARD STATES
+  // =====================================
 
   const [collapsed, setCollapsed] = useState(false);
 
@@ -33,6 +48,27 @@ function Dashboard({ user, setUser }) {
   const [copied, setCopied] = useState(false);
 
   // =====================================
+  // FRIEND STATES
+  // =====================================
+
+  const [friendId, setFriendId] = useState("");
+
+  const [searchResult, setSearchResult] =
+    useState(null);
+
+  const [searchLoading, setSearchLoading] =
+    useState(false);
+
+  const [requestLoading, setRequestLoading] =
+    useState(false);
+
+  const [friendMessage, setFriendMessage] =
+    useState("");
+
+  const [messageType, setMessageType] =
+    useState("");
+
+  // =====================================
   // GET CURRENT LOCATION
   // =====================================
 
@@ -40,13 +76,15 @@ function Dashboard({ user, setUser }) {
 
     if (!navigator.geolocation) {
 
-      setError("Geolocation is not supported");
+      setError(
+        "Geolocation is not supported by your browser"
+      );
 
       return;
-
     }
 
     setLoading(true);
+
     setError("");
 
     navigator.geolocation.getCurrentPosition(
@@ -68,8 +106,6 @@ function Dashboard({ user, setUser }) {
 
         setLoading(false);
 
-        setActivePage("Live Map");
-
       },
 
       (error) => {
@@ -78,7 +114,7 @@ function Dashboard({ user, setUser }) {
 
           case 1:
             setError(
-              "Location permission denied. Allow location in your browser."
+              "Location permission denied. Please allow location access."
             );
             break;
 
@@ -136,6 +172,141 @@ function Dashboard({ user, setUser }) {
   };
 
   // =====================================
+  // SEARCH FRIEND
+  // =====================================
+
+  const searchFriend = async (e) => {
+
+    e.preventDefault();
+
+    if (searchLoading || requestLoading) return;
+
+    const cleanFriendId =
+      friendId.trim().toUpperCase();
+
+    if (!cleanFriendId) {
+
+      setFriendMessage("Please enter a Friend ID");
+
+      setMessageType("error");
+
+      return;
+    }
+
+    if (cleanFriendId === user.friendId) {
+
+      setFriendMessage(
+        "You cannot search your own Friend ID"
+      );
+
+      setMessageType("error");
+
+      setSearchResult(null);
+
+      return;
+    }
+
+    try {
+
+      setSearchLoading(true);
+
+      setFriendMessage("");
+
+      setSearchResult(null);
+
+      const response = await API.get(
+        `/friends/search/${encodeURIComponent(
+          cleanFriendId
+        )}`
+      );
+
+      setSearchResult(response.data);
+
+    } catch (error) {
+
+      if (error.response?.status === 401) {
+        setUser(null);
+        return;
+      }
+
+      setFriendMessage(
+        error.response?.data?.message ||
+        "Unable to search friend"
+      );
+
+      setMessageType("error");
+
+    } finally {
+
+      setSearchLoading(false);
+
+    }
+
+  };
+
+  // =====================================
+  // SEND FRIEND REQUEST
+  // =====================================
+
+  const sendFriendRequest = async () => {
+
+    if (
+      !searchResult ||
+      requestLoading ||
+      searchResult.relationship !== "none"
+    ) {
+      return;
+    }
+
+    try {
+
+      setRequestLoading(true);
+
+      setFriendMessage("");
+
+      const response = await API.post(
+        "/friends/request",
+        {
+          friendId: searchResult.user.friendId
+        }
+      );
+
+      setFriendMessage(response.data.message);
+
+      setMessageType("success");
+
+      setSearchResult((previous) => ({
+        ...previous,
+        relationship: "request_sent"
+      }));
+
+    } catch (error) {
+
+      if (error.response?.status === 401) {
+        setUser(null);
+        return;
+      }
+
+      if (error.response?.status === 409) {
+        setSearchResult(null);
+      }
+
+      setFriendMessage(
+        error.response?.data?.message ||
+        "Unable to send friend request"
+      );
+
+      setMessageType("error");
+
+    } finally {
+
+      setRequestLoading(false);
+
+    }
+
+  };
+
+  // =====================================
   // LOGOUT
   // =====================================
 
@@ -157,7 +328,7 @@ function Dashboard({ user, setUser }) {
 
       } else {
 
-        setError("Logout failed. Try again.");
+        setError("Logout failed. Please try again.");
 
       }
 
@@ -165,11 +336,15 @@ function Dashboard({ user, setUser }) {
 
   };
 
+  // =====================================
+  // DASHBOARD UI
+  // =====================================
+
   return (
 
     <div className="dashboard">
 
-      {/* Sidebar */}
+      {/* SIDEBAR */}
 
       <Sidebar
         user={user}
@@ -180,15 +355,15 @@ function Dashboard({ user, setUser }) {
         handleLogout={handleLogout}
       />
 
-      {/* Main Content */}
+      {/* MAIN CONTENT */}
 
       <main className="dashboard-main">
 
-        {/* Header */}
+        {/* HEADER */}
 
         <header className="dashboard-header">
 
-          <div>
+          <div className="header-title">
 
             <h1>{activePage}</h1>
 
@@ -220,7 +395,7 @@ function Dashboard({ user, setUser }) {
 
         </header>
 
-        {/* Error */}
+        {/* GLOBAL ERROR */}
 
         {error && (
 
@@ -229,17 +404,24 @@ function Dashboard({ user, setUser }) {
             role="alert"
           >
 
+            <AlertCircle size={20} />
+
             <span>{error}</span>
 
-            <button onClick={() => setError("")}>
-              ×
+            <button
+              onClick={() => setError("")}
+              aria-label="Dismiss error"
+            >
+              <X size={18} />
             </button>
 
           </div>
 
         )}
 
+        {/* ================================= */}
         {/* LIVE MAP PAGE */}
+        {/* ================================= */}
 
         {activePage === "Live Map" && (
 
@@ -251,7 +433,7 @@ function Dashboard({ user, setUser }) {
               collapsed={collapsed}
             />
 
-            {/* Location Button */}
+            {/* LOCATION BUTTON */}
 
             <button
               className="locate-btn"
@@ -259,7 +441,18 @@ function Dashboard({ user, setUser }) {
               disabled={loading}
             >
 
-              <LocateFixed size={21} />
+              {loading ? (
+
+                <LoaderCircle
+                  size={21}
+                  className="spin-icon"
+                />
+
+              ) : (
+
+                <LocateFixed size={21} />
+
+              )}
 
               {loading
                 ? "Locating..."
@@ -267,7 +460,7 @@ function Dashboard({ user, setUser }) {
 
             </button>
 
-            {/* Location Information */}
+            {/* LOCATION INFORMATION */}
 
             <div className="location-card">
 
@@ -280,9 +473,11 @@ function Dashboard({ user, setUser }) {
               <div className="location-details">
 
                 <h3>
+
                   {location
-                    ? "Your location"
-                    : "Find your location"}
+                    ? "Your Location"
+                    : "Find Your Location"}
+
                 </h3>
 
                 <p>
@@ -312,10 +507,8 @@ function Dashboard({ user, setUser }) {
 
                 <button
                   className="hide-location"
-                  onClick={() => {
-                    setLocation(null);
-                  }}
-                  title="Remove location marker"
+                  onClick={() => setLocation(null)}
+                  title="Remove marker"
                   aria-label="Remove location marker"
                 >
 
@@ -331,49 +524,281 @@ function Dashboard({ user, setUser }) {
 
         )}
 
+        {/* ================================= */}
         {/* FRIENDS PAGE */}
+        {/* ================================= */}
 
         {activePage === "Friends" && (
 
           <div className="dashboard-content">
 
-            <div className="profile-card">
+            <div className="friends-container">
 
-              <div className="large-avatar">
+              {/* SEARCH CARD */}
 
-                <Users size={38} />
+              <div className="search-card">
 
-              </div>
+                <div className="section-heading">
 
-              <h2>Connect with friends</h2>
+                  <div className="section-icon">
 
-              <p>
-                Share your Friend ID with people
-                you trust.
-              </p>
+                    <Users size={26} />
 
-              <div className="friend-id-box">
+                  </div>
 
-                <span>{user.friendId}</span>
+                  <div>
 
-                <button
-                  onClick={copyFriendId}
-                  aria-label="Copy Friend ID"
+                    <h2>Find Friends</h2>
+
+                    <p>
+                      Search using a unique Friend ID
+                    </p>
+
+                  </div>
+
+                </div>
+
+                {/* SEARCH FORM */}
+
+                <form
+                  className="friend-search"
+                  onSubmit={searchFriend}
                 >
 
-                  {copied
-                    ? <Check size={20} />
-                    : <Copy size={20} />
-                  }
+                  <div className="friend-input">
 
-                </button>
+                    <Search size={21} />
+
+                    <input
+                      type="text"
+                      placeholder="Enter Friend ID"
+                      aria-label="Friend ID"
+                      value={friendId}
+                      disabled={
+                        searchLoading || requestLoading
+                      }
+                      onChange={(e) => {
+
+                        setFriendId(
+                          e.target.value.toUpperCase()
+                        );
+
+                        setSearchResult(null);
+
+                        setFriendMessage("");
+
+                      }}
+                    />
+
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="search-btn"
+                    disabled={
+                      searchLoading || requestLoading
+                    }
+                  >
+
+                    {searchLoading ? (
+
+                      <LoaderCircle
+                        size={20}
+                        className="spin-icon"
+                      />
+
+                    ) : (
+
+                      <Search size={20} />
+
+                    )}
+
+                    {searchLoading
+                      ? "Searching..."
+                      : "Search"}
+
+                  </button>
+
+                </form>
+
+                {/* SUCCESS AND ERROR MESSAGES */}
+
+                {friendMessage && (
+
+                  <div
+                    className={`friend-message ${messageType}`}
+                    role="status"
+                  >
+
+                    {messageType === "success"
+                      ? <CheckCircle size={20} />
+                      : <AlertCircle size={20} />
+                    }
+
+                    <span>{friendMessage}</span>
+
+                  </div>
+
+                )}
+
+                {/* SEARCH RESULT */}
+
+                {searchResult && (
+
+                  <div className="search-result">
+
+                    <div className="friend-user">
+
+                      <div className="friend-avatar">
+
+                        {searchResult.user.name
+                          .charAt(0)
+                          .toUpperCase()}
+
+                      </div>
+
+                      <div className="friend-details">
+
+                        <h3>
+                          {searchResult.user.name}
+                        </h3>
+
+                        <p>
+                          {searchResult.user.friendId}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    {/* ADD FRIEND */}
+
+                    {searchResult.relationship ===
+                      "none" && (
+
+                      <button
+                        className="add-friend-btn"
+                        onClick={sendFriendRequest}
+                        disabled={requestLoading}
+                      >
+
+                        {requestLoading ? (
+
+                          <LoaderCircle
+                            size={18}
+                            className="spin-icon"
+                          />
+
+                        ) : (
+
+                          <UserPlus size={18} />
+
+                        )}
+
+                        {requestLoading
+                          ? "Sending..."
+                          : "Add Friend"}
+
+                      </button>
+
+                    )}
+
+                    {/* REQUEST SENT */}
+
+                    {searchResult.relationship ===
+                      "request_sent" && (
+
+                      <div className="request-status pending">
+
+                        <Clock size={17} />
+
+                        Request Sent
+
+                      </div>
+
+                    )}
+
+                    {/* ALREADY FRIENDS */}
+
+                    {searchResult.relationship ===
+                      "friends" && (
+
+                      <div className="request-status accepted">
+
+                        <UserCheck size={17} />
+
+                        Friends
+
+                      </div>
+
+                    )}
+
+                    {/* REQUEST RECEIVED */}
+
+                    {searchResult.relationship ===
+                      "request_received" && (
+
+                      <div className="request-status received">
+
+                        <Mail size={17} />
+
+                        Request Received
+
+                      </div>
+
+                    )}
+
+                  </div>
+
+                )}
 
               </div>
 
-              <p>
-                Friend requests will be available
-                in the next phase.
-              </p>
+              {/* YOUR FRIEND ID CARD */}
+
+              <div className="my-id-card">
+
+                <div className="section-heading">
+
+                  <div className="section-icon">
+
+                    <Fingerprint size={26} />
+
+                  </div>
+
+                  <div>
+
+                    <h2>Your Friend ID</h2>
+
+                    <p>
+                      Share this ID with your friends
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <div className="friend-id-box">
+
+                  <span>{user.friendId}</span>
+
+                  <button
+                    onClick={copyFriendId}
+                    aria-label="Copy Friend ID"
+                  >
+
+                    {copied
+                      ? <Check size={21} />
+                      : <Copy size={21} />
+                    }
+
+                    {copied ? "Copied!" : "Copy"}
+
+                  </button>
+
+                </div>
+
+              </div>
 
             </div>
 
@@ -381,7 +806,9 @@ function Dashboard({ user, setUser }) {
 
         )}
 
+        {/* ================================= */}
         {/* PROFILE PAGE */}
+        {/* ================================= */}
 
         {activePage === "Profile" && (
 
@@ -397,7 +824,13 @@ function Dashboard({ user, setUser }) {
 
               <h2>{user.name}</h2>
 
-              <p>{user.email}</p>
+              <p className="profile-email">
+                {user.email}
+              </p>
+
+              <div className="profile-divider"></div>
+
+              <h4>Your Friend ID</h4>
 
               <div className="friend-id-box">
 
@@ -430,6 +863,8 @@ function Dashboard({ user, setUser }) {
                 onClick={handleLogout}
               >
 
+                <LogOut size={19} />
+
                 Logout
 
               </button>
@@ -443,7 +878,6 @@ function Dashboard({ user, setUser }) {
       </main>
 
     </div>
-
   );
 }
 
