@@ -1,17 +1,81 @@
 # FriendTrack
 
-FriendTrack is a web app in development for friends who want to find each other during a meetup. The goal is to let each person choose who can see their location, share it on a map, and stop sharing at any time.
+FriendTrack is a web app for coordinating meetups. We’re building toward live location sharing where each person chooses who can see their position and for how long.
 
-**Current milestone · MongoDB integration**  
-The Express server connects to MongoDB before it accepts requests. You can check the API in a browser and see Socket.IO connections in the server logs. The React client still shows the Vite starter screen. Accounts, maps, and live location sharing are planned.
+**Today, you can create an account, copy your Friend ID, and find yourself on a map.** Friends cannot see your location yet. The next step is to connect two accounts through a friend request.
 
-[Local setup](#local-setup) · [Verify the API](#verify-the-api) · [Troubleshooting](#troubleshooting) · [Roadmap](#roadmap)
+[What we’ve built](#completed-work) · [What’s left](#remaining-work) · [Quick start](#quick-start) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
 
-## Local setup
+## Completed work
 
-Use Git, Node.js 24 with npm, and a MongoDB Atlas cluster or a local MongoDB instance.
+### Accounts and sessions
 
-### 1. Clone and install
+- [x] Connect the Express API to MongoDB through Mongoose.
+- [x] Register users, validate input, and reject duplicate email addresses.
+- [x] Hash passwords with bcrypt and limit repeated login and registration attempts.
+- [x] Sign users in with a one-hour JWT stored in an HTTP-only cookie.
+- [x] Restore valid sessions after refresh, protect the dashboard, and invalidate the session on logout.
+- [x] Generate a unique Friend ID for each account and let users copy it from **Profile** or **Friends**.
+
+### Dashboard and personal map
+
+- [x] Build responsive navigation for **Live Map**, **Friends**, and **Profile**.
+- [x] Display an interactive OpenStreetMap map with pan and zoom controls.
+- [x] Request a single position when the user selects **My Location**.
+- [x] Show a marker, estimated accuracy radius, and time of the reading.
+- [x] Let users clear the marker and handle denied permissions or unavailable locations.
+- [x] Set up Socket.IO to log connection and disconnection events.
+
+## Remaining work
+
+### Friends and requests — next priority
+
+- [ ] Look up an exact Friend ID and return only the public name and ID.
+- [ ] Store pending requests in MongoDB and prevent self-requests and duplicates.
+- [ ] Let the sender cancel a request and the recipient accept or decline it.
+- [ ] Show incoming requests, sent requests, and accepted friends in the **Friends** tab.
+- [ ] Let either person remove a friend and revoke any active sharing permission.
+
+**First end-to-end test:** Create two accounts in separate browsers. Send a request from one account and accept it from the other. Both accounts should list each other as friends, with location sharing still off.
+
+### Live location sharing
+
+- [ ] Let a user choose specific friends and a sharing duration.
+- [ ] Show who can see the location and provide a visible **Stop sharing** control.
+- [ ] Authenticate Socket.IO connections and check permissions on the server before delivering each update.
+- [ ] Show authorized friends on the map with a timestamp for each position.
+- [ ] Stop updates on expiry, logout, or revocation. Clear stale markers when a connection drops.
+
+### Testing and deployment
+
+- [ ] Add automated tests for registration, session expiry, friend requests, and sharing permissions.
+- [ ] Test with two devices, including permission denial, lost connections, and reconnection.
+- [ ] Deploy the frontend and backend over HTTPS, configure production cookies and allowed origins, and restrict database access to the backend.
+- [ ] Verify the complete meetup flow on mobile and desktop before release.
+
+## How location works today
+
+**My Location** takes one reading per click. To update your position, select it again. The eye-off button removes the marker and accuracy circle. The map may stay centered on the same area.
+
+The dashboard keeps the reading in React state and clears it on reload. It does not send the coordinates to the FriendTrack API, MongoDB, or other users. The browser requests map tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), so the tile provider can infer the area being viewed.
+
+## Technology stack
+
+| Area | Tools |
+| --- | --- |
+| Interface | React, Vite, React Router, CSS, Lucide React |
+| Maps and location | Leaflet, React Leaflet, OpenStreetMap, browser Geolocation API |
+| API and storage | Node.js, Express, Axios, MongoDB Atlas, Mongoose |
+| Authentication | bcryptjs, jsonwebtoken, cookie-parser, express-rate-limit |
+| Real-time connections | Socket.IO, currently used for connection events only |
+
+## Quick start
+
+Use Git, Node.js 24 with npm, and either MongoDB Atlas or a local MongoDB server. An internet connection is needed for map tiles.
+
+### 1. Install dependencies
+
+For a fresh checkout, run the following commands.
 
 ```sh
 git clone https://github.com/Dhruv200626/FriendTrack.git
@@ -20,16 +84,23 @@ npm --prefix server ci
 npm --prefix client ci
 ```
 
-The client and server each have a package manifest and a lockfile. Run the commands below from the repository root, the folder containing both `client/` and `server/`.
+If you already have the project, open the folder containing both `client/` and `server/`. Skip cloning and keep your working database connection.
 
-### 2. Configure MongoDB
+### 2. Configure the backend
 
-Create `server/.env` with one variable per line. This example assumes MongoDB is running locally on port 27017.
+Create or update `server/.env`. The example below uses a local MongoDB instance. If you already have a working `MONGO_URI`, leave it in place.
 
 ```dotenv
 PORT=5000
 CLIENT_URL=http://localhost:5173
 MONGO_URI=mongodb://127.0.0.1:27017/friendtrack
+JWT_SECRET=<replace-with-a-random-secret>
+```
+
+Generate a private signing secret once with Node.js. Paste the output into `JWT_SECRET` in place of the placeholder. Changing this value invalidates existing JWTs.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
 **Using MongoDB Atlas?** Follow the [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/) and replace only the `MONGO_URI` line.
@@ -44,77 +115,120 @@ MONGO_URI=mongodb+srv://<db-user>:<encoded-password>@<cluster-host>/friendtrack?
 
 Replace all three placeholders, including the angle brackets. Percent-encode reserved characters in the username or password. For example, `@` inside a password becomes `%40`.
 
-> Keep `server/.env` out of Git. Never place database credentials in the React client, commit them to GitHub, or include them in screenshots.
+> Keep `server/.env` out of Git. Use a separate password for the database user and rotate any credentials that have been shared. Never put the database URI or JWT secret in the React client.
 
-### 3. Start the backend and frontend
+### 3. Run both services
 
-In the first terminal, start Express with Nodemon.
+Open two terminals in the project root.
+
+**Terminal 1 · Express API**
 
 ```sh
 npm --prefix server run dev
 ```
 
-Wait for both startup messages before testing the API.
+Wait for the MongoDB connection message, then open [http://localhost:5000/](http://localhost:5000/). The API starts listening only after the initial database connection succeeds.
 
-```text
-MongoDB Connected: <database-host>
-FriendTrack running on port 5000
-```
-
-Open a second terminal in the repository root and start Vite.
+**Terminal 2 · React client**
 
 ```sh
-npm --prefix client run dev
+npm --prefix client run dev -- --port 5173 --strictPort
 ```
 
-Open [localhost:5173](http://localhost:5173). If Vite selects a different port, update `CLIENT_URL` in `server/.env` to match the browser origin and restart the backend.
+Open [http://localhost:5173](http://localhost:5173). Use `localhost` consistently for the browser and API. If you change the frontend port, update `CLIENT_URL` and restart Express. If you change the API port, also update `baseURL` in `client/src/services/api.js`.
 
-## Verify the API
+## Try the dashboard
 
-Open [GET /](http://localhost:5000/) in a browser. With the default port, the server returns this JSON.
+1. Choose **Create Account**. Enter a name, an unused email, and a test password with at least 12 characters and no more than 72 UTF-8 bytes.
+2. Open **Profile**, copy your Friend ID, and refresh the page. Your session and Friend ID should remain available.
+3. Open **Live Map** and select **My Location**. If you allow access, check the marker, accuracy, and timestamp. If you deny access, the dashboard should explain how to enable permission.
+4. Remove the marker with the eye-off button. Open **Friends** and confirm the same Friend ID appears.
+5. Sign out and visit [the dashboard](http://localhost:5173/dashboard) directly. The app should return you to the sign-in screen.
+6. Sign in again. Your Friend ID should match the one you copied in step 2.
+
+## API reference
+
+The local API runs at `http://localhost:5000`. Send POST requests with `Content-Type: application/json`. Keep cookies enabled between requests.
+
+| Method | Path | Request body | Expected result |
+| --- | --- | --- | --- |
+| GET | `/` | None | `200` · Server status |
+| POST | `/api/auth/register` | `name`, `email`, `password` | `201` · Create account and start session |
+| POST | `/api/auth/login` | `email`, `password` | `200` · Start a new session |
+| GET | `/api/auth/me` | None | `200` · Return the signed-in profile |
+| POST | `/api/auth/logout` | `{}` | `200` · Invalidate the session and clear the cookie |
+
+<details>
+<summary>Example profile response and session behavior</summary>
+
+### Example profile response
 
 ```json
 {
-  "message": "Welcome to FriendTrack API",
-  "status": "Server Running"
+  "success": true,
+  "message": "Profile fetched successfully",
+  "user": {
+    "id": "674abc123456789012345678",
+    "name": "Demo User",
+    "email": "demo@example.com",
+    "friendId": "FT-A72F91BC438D",
+    "profileImage": "",
+    "createdAt": "2026-12-30T10:00:00.000Z"
+  }
 }
 ```
 
-This response confirms the HTTP server is reachable. The server waits for an initial MongoDB connection at startup. The route itself does not query the database on each request.
+### Session behavior
+
+- The server hashes passwords with bcrypt and stores the hash in MongoDB.
+- Registration and login set a one-hour JWT in the HTTP-only `token` cookie. Axios includes it with requests through `withCredentials: true`.
+- The authentication middleware verifies the token and checks the session ID against MongoDB. Signing in on another device replaces the previous session.
+- The client checks the session at startup and every minute. A `401` from `/api/auth/me` is expected when signed out.
+- Registration and login share a limit of 20 requests per IP address in 15 minutes.
+
+</details>
+
+<details>
+<summary>Project structure</summary>
 
 ## Project structure
 
-| Path | Responsibility |
-| --- | --- |
-| [client/src/App.jsx](client/src/App.jsx) | React entry screen served by Vite |
-| [client/package.json](client/package.json) | Frontend dependencies and scripts for development, linting, and builds |
-| [server/server.js](server/server.js) | Express routes, CORS, HTTP startup, and Socket.IO connection events |
-| [server/config/db.js](server/config/db.js) | Mongoose connection and startup error handling |
-| [server/package.json](server/package.json) | Backend dependencies and scripts for Node.js and Nodemon |
+```text
+FriendTrack/
+├── client/src/
+│   ├── components/    LiveMap.jsx, Sidebar.jsx
+│   ├── pages/         Auth.jsx, Dashboard.jsx
+│   ├── services/      api.js
+│   ├── styles/        Auth.css, Dashboard.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── server/
+│   ├── config/        db.js
+│   ├── controllers/   authController.js
+│   ├── middleware/    authMiddleware.js
+│   ├── models/        User.js
+│   ├── routes/        authRoutes.js
+│   └── server.js
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+</details>
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| `ENOENT` or `Missing script: "dev"` | Run the commands above from the repository root. Each npm command needs the correct `--prefix`. |
-| `Cannot find module './config/db'` | Check that `server/config/db.js` exists and matches the import in `server/server.js`. |
-| `Invalid scheme` | Use one `MONGO_URI=` assignment. The value must start with `mongodb://` or `mongodb+srv://`. |
-| `bad auth` | Verify the Atlas database user's credentials and the encoding of special characters. Your Atlas website login is separate. |
-| Server selection timeout | Check that the cluster is running, your current public IP is allowed, and the network permits outbound database traffic. |
-| The UI opens but the API is unreachable | Check the backend terminal first. A failed MongoDB connection stops the server before it opens the HTTP port. |
-
-## Roadmap
-
-- [x] Set up the React client and Express server.
-- [x] Connect MongoDB through Mongoose and expose a status route.
-- [x] Log Socket.IO connection and disconnection events.
-- [ ] Add registration, password hashing, login, and authenticated sessions.
-- [ ] Introduce unique friend IDs and friend requests.
-- [ ] Add separate sharing permissions for each friend. Accepting a friend request should never start location sharing.
-- [ ] Request browser location only when a user starts sharing. Show active sharing and a visible stop control.
-- [ ] Verify recipient permissions on the server before sending each update. Stop delivery when permission is revoked.
-- [ ] Display approved friends on a Leaflet map with OpenStreetMap data.
-- [ ] Test permission denial, revocation, stale locations, and reconnection before deployment.
+| `ENOENT` or `Missing script: "dev"` | Run the commands from the folder containing both `client/` and `server/`. Keep the appropriate `--prefix`. |
+| `Invalid scheme` | Use one `MONGO_URI=` assignment. Its value must start with `mongodb://` or `mongodb+srv://`. |
+| `bad auth` | Check the Atlas database username, password, and percent-encoding. Your Atlas website login is separate. |
+| Server selection timeout | Confirm that the cluster is running and the backend machine's current public IP is on the Atlas access list. |
+| Login succeeds but the dashboard redirects | Check the browser origin, `CLIENT_URL`, Axios credentials, and the `token` cookie. Avoid mixing `localhost` and `127.0.0.1` in browser URLs. |
+| `415` on logout | Send an empty JSON object `{}` with the JSON content type. |
+| Location permission denied | Allow location in the browser and operating system. Use localhost for development and HTTPS when deployed. |
+| Blank map | Check that Leaflet CSS is imported, the map container has a nonzero height, and the browser can load map tiles. |
 
 ## Author and license
 
