@@ -1,10 +1,10 @@
 # FriendTrack
 
-FriendTrack is a web app for coordinating meetups. We’re building toward live location sharing where each person chooses who can see their position and for how long.
+FriendTrack is a web app for finding friends by ID and coordinating meetups. You can create an account, find your position on a map, and look up another user by their exact Friend ID.
 
-**Today, you can create an account, copy your Friend ID, and find yourself on a map.** Friends cannot see your location yet. The next step is to connect two accounts through a friend request.
+**Location stays private from other users.** A friend request never grants access to your position. Live sharing is planned and will require a separate choice of recipient and duration.
 
-[What we’ve built](#completed-work) · [What’s left](#remaining-work) · [Quick start](#quick-start) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
+[Progress](#completed-work) · [Roadmap](#remaining-work) · [Quick start](#quick-start) · [Test a friend request](#test-a-friend-request) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
 
 ## Completed work
 
@@ -26,17 +26,27 @@ FriendTrack is a web app for coordinating meetups. We’re building toward live 
 - [x] Let users clear the marker and handle denied permissions or unavailable locations.
 - [x] Set up Socket.IO to log connection and disconnection events.
 
+### Friend search
+
+- [x] Search for another account by exact Friend ID, such as `FT-ABC123DEF456`. The server trims spaces and converts letters to uppercase.
+- [x] Return the public name, Friend ID, profile image, and relationship status. Keep email and location out of search results.
+- [x] Reject attempts to look up your own Friend ID.
+
+## Friend requests in progress
+
+The **Friends** panel includes an **Add Friend** action. The request endpoint creates a pending record in MongoDB. Each pair of users has a single key, so sending a request in the opposite direction should still count as a duplicate.
+
+Search has been checked with a second account and with the signed-in user's own ID. The [two-account test](#test-a-friend-request) still needs to confirm that a request persists after refresh, appears correctly to both users, and cannot be duplicated.
+
 ## Remaining work
 
-### Friends and requests — next priority
+### Friend requests and connections
 
-- [ ] Look up an exact Friend ID and return only the public name and ID.
-- [ ] Store pending requests in MongoDB and prevent self-requests and duplicates.
-- [ ] Let the sender cancel a request and the recipient accept or decline it.
-- [ ] Show incoming requests, sent requests, and accepted friends in the **Friends** tab.
+- [ ] Verify the pending request flow end to end.
+- [ ] Show incoming and sent requests without requiring another search.
+- [ ] Let the recipient accept or decline a request and the sender cancel it.
+- [ ] List accepted friends and notify users when a request changes.
 - [ ] Let either person remove a friend and revoke any active sharing permission.
-
-**First end-to-end test:** Create two accounts in separate browsers. Send a request from one account and accept it from the other. Both accounts should list each other as friends, with location sharing still off.
 
 ### Live location sharing
 
@@ -146,9 +156,21 @@ Open [http://localhost:5173](http://localhost:5173). Use `localhost` consistentl
 5. Sign out and visit [the dashboard](http://localhost:5173/dashboard) directly. The app should return you to the sign-in screen.
 6. Sign in again. Your Friend ID should match the one you copied in step 2.
 
+## Test a friend request
+
+Use two separate browser profiles or different browsers so the accounts have independent cookies. You can run the whole test in the dashboard without Postman.
+
+1. Sign in to account A in one browser and account B in the other. Copy each account’s ID from **Friends**.
+2. In account A, search for A’s own ID. Expect **This is your own Friend ID**.
+3. Search for B’s ID. Check the name before continuing. If the accounts have no existing relationship, select **Add Friend** once.
+4. Refresh A’s dashboard and search for B again. Expect **Request Sent**.
+5. In account B, search for A. Expect **Request Received**. Neither side should see a second **Add Friend** button for the same pair.
+
+The test ends with a pending request. Accepting and declining requests are still on the roadmap. Search again to refresh the status.
+
 ## API reference
 
-The local API runs at `http://localhost:5000`. Send POST requests with `Content-Type: application/json`. Keep cookies enabled between requests.
+The local API runs at `http://localhost:5000`. Send JSON bodies with `Content-Type: application/json` and keep cookies enabled between requests. The profile, logout, and friend routes require a signed-in session.
 
 | Method | Path | Request body | Expected result |
 | --- | --- | --- | --- |
@@ -157,6 +179,51 @@ The local API runs at `http://localhost:5000`. Send POST requests with `Content-
 | POST | `/api/auth/login` | `email`, `password` | `200` · Start a new session |
 | GET | `/api/auth/me` | None | `200` · Return the signed-in profile |
 | POST | `/api/auth/logout` | `{}` | `200` · Invalidate the session and clear the cookie |
+| GET | `/api/friends/search/:friendId` | None | `200` · Public profile and relationship |
+| POST | `/api/friends/request` | `friendId` | `201` · Pending request with ID and creation time |
+
+### Friend search and request
+
+Replace the example ID with the other account’s Friend ID. It must start with `FT-` followed by 12 hexadecimal characters.
+
+**Example response for `GET /api/friends/search/FT-ABC123DEF456`**
+
+```json
+{
+  "success": true,
+  "user": {
+    "name": "Demo Friend",
+    "friendId": "FT-ABC123DEF456",
+    "profileImage": ""
+  },
+  "relationship": "none"
+}
+```
+
+| Relationship | What the signed-in user sees |
+| --- | --- |
+| `none` | **Add Friend** |
+| `request_sent` | **Request Sent** |
+| `request_received` | **Request Received** |
+| `friends` | **Friends** for an accepted relationship. The acceptance flow is planned. |
+
+**Example body for `POST /api/friends/request`**
+
+```json
+{
+  "friendId": "FT-ABC123DEF456"
+}
+```
+
+The server identifies the sender from the session cookie. The client supplies only the recipient’s Friend ID.
+
+| Status | What to check |
+| --- | --- |
+| `400` | Check the ID format and make sure you used a different account’s ID. |
+| `401` | Sign in again and check that the browser sends the session cookie. |
+| `404` | Copy the ID directly from the other account. |
+| `409` | A request already exists in either direction, or the two users are already friends. Search again to see the current status. |
+| `429` | Search and request creation share a limit of 30 requests per account per minute. Wait before retrying. |
 
 <details>
 <summary>Example profile response and session behavior</summary>
@@ -191,8 +258,6 @@ The local API runs at `http://localhost:5000`. Send POST requests with `Content-
 <details>
 <summary>Project structure</summary>
 
-## Project structure
-
 ```text
 FriendTrack/
 ├── client/src/
@@ -205,10 +270,10 @@ FriendTrack/
 │   └── main.jsx
 ├── server/
 │   ├── config/        db.js
-│   ├── controllers/   authController.js
+│   ├── controllers/   authController.js, friendController.js
 │   ├── middleware/    authMiddleware.js
-│   ├── models/        User.js
-│   ├── routes/        authRoutes.js
+│   ├── models/        User.js, Friendship.js
+│   ├── routes/        authRoutes.js, friendRoutes.js
 │   └── server.js
 ├── .gitignore
 ├── LICENSE
@@ -226,6 +291,7 @@ FriendTrack/
 | `bad auth` | Check the Atlas database username, password, and percent-encoding. Your Atlas website login is separate. |
 | Server selection timeout | Confirm that the cluster is running and the backend machine's current public IP is on the Atlas access list. |
 | Login succeeds but the dashboard redirects | Check the browser origin, `CLIENT_URL`, Axios credentials, and the `token` cookie. Avoid mixing `localhost` and `127.0.0.1` in browser URLs. |
+| Both windows show the same account | Use different browser profiles. Two regular tabs share the same cookie. |
 | `415` on logout | Send an empty JSON object `{}` with the JSON content type. |
 | Location permission denied | Allow location in the browser and operating system. Use localhost for development and HTTPS when deployed. |
 | Blank map | Check that Leaflet CSS is imported, the map container has a nonzero height, and the browser can load map tiles. |
