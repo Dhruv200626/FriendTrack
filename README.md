@@ -1,83 +1,58 @@
 # FriendTrack
 
-FriendTrack is a web app for finding friends by ID and coordinating meetups. You can create an account, find your position on a map, and look up another user by their exact Friend ID.
+FriendTrack helps friends coordinate meetups. Find someone by their **Friend ID**, send a request, and see their response without refreshing the page. The map lets you check your own position.
 
-**Location stays private from other users.** A friend request never grants access to your position. Live sharing is planned and will require a separate choice of recipient and duration.
+**What’s live today?** Friend requests and notifications update in real time. Your friends cannot see your location. Accepting a request gives no access to GPS coordinates.
 
-[Progress](#completed-work) · [Roadmap](#remaining-work) · [Quick start](#quick-start) · [Test a friend request](#test-a-friend-request) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
+[Features](#features) · [Roadmap](#roadmap) · [Quick start](#quick-start) · [Test with two accounts](#test-with-two-accounts) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
 
-## Completed work
+## Features
 
-### Accounts and sessions
+| Area | What works today |
+| --- | --- |
+| Accounts | Register, sign in, restore a session after refresh, and sign out. Passwords are hashed with bcrypt. |
+| Profile | View your details and copy your unique Friend ID. |
+| Find friends | Search by exact ID, check the public profile, and see your relationship status. The server rejects self-requests and duplicates. |
+| Manage connections | Review incoming and sent requests. Recipients can accept or decline, senders can cancel, and either friend can remove the connection. |
+| Real-time notifications | Get in-app banners for new requests and acceptances. The bell shows the number of pending incoming requests. Select it to open **Friends**. |
+| Personal map | Pan and zoom, request a location reading, view its accuracy and timestamp, and clear the marker. |
+| Responsive dashboard | Switch between **Live Map**, **Friends**, and **Profile** on desktop or mobile. |
 
-- [x] Connect the Express API to MongoDB through Mongoose.
-- [x] Register users, validate input, and reject duplicate email addresses.
-- [x] Hash passwords with bcrypt and limit repeated login and registration attempts.
-- [x] Sign users in with a one-hour JWT stored in an HTTP-only cookie.
-- [x] Restore valid sessions after refresh, protect the dashboard, and invalidate the session on logout.
-- [x] Generate a unique Friend ID for each account and let users copy it from **Profile** or **Friends**.
+### Location privacy
 
-### Dashboard and personal map
+**My Location** requests one reading from your browser. Select it again to update the marker. The dashboard holds the coordinates in React state and clears them on reload. The eye-off button removes the marker and accuracy circle, though the map can remain centered on the same area.
 
-- [x] Build responsive navigation for **Live Map**, **Friends**, and **Profile**.
-- [x] Display an interactive OpenStreetMap map with pan and zoom controls.
-- [x] Request a single position when the user selects **My Location**.
-- [x] Show a marker, estimated accuracy radius, and time of the reading.
-- [x] Let users clear the marker and handle denied permissions or unavailable locations.
-- [x] Set up Socket.IO to log connection and disconnection events.
+The app does not send those coordinates to the FriendTrack API, MongoDB, or other users. The browser loads map tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), so the tile provider can infer which area you are viewing.
 
-### Friend search
+## Roadmap
 
-- [x] Search for another account by exact Friend ID, such as `FT-ABC123DEF456`. The server trims spaces and converts letters to uppercase.
-- [x] Return the public name, Friend ID, profile image, and relationship status. Keep email and location out of search results.
-- [x] Reject attempts to look up your own Friend ID.
+### Next up — online status
 
-## Friend requests in progress
+- [ ] Show online, offline, and last-seen information to accepted friends, with visibility controls.
+- [ ] Keep a user online until their last active tab disconnects and handle brief network interruptions.
 
-The **Friends** panel includes an **Add Friend** action. The request endpoint creates a pending record in MongoDB. Each pair of users has a single key, so sending a request in the opposite direction should still count as a duplicate.
+### Optional live location sharing
 
-Search has been checked with a second account and with the signed-in user's own ID. The [two-account test](#test-a-friend-request) still needs to confirm that a request persists after refresh, appears correctly to both users, and cannot be duplicated.
-
-## Remaining work
-
-### Friend requests and connections
-
-- [ ] Verify the pending request flow end to end.
-- [ ] Show incoming and sent requests without requiring another search.
-- [ ] Let the recipient accept or decline a request and the sender cancel it.
-- [ ] List accepted friends and notify users when a request changes.
-- [ ] Let either person remove a friend and revoke any active sharing permission.
-
-### Live location sharing
-
-- [ ] Let a user choose specific friends and a sharing duration.
-- [ ] Show who can see the location and provide a visible **Stop sharing** control.
-- [ ] Authenticate Socket.IO connections and check permissions on the server before delivering each update.
-- [ ] Show authorized friends on the map with a timestamp for each position.
-- [ ] Stop updates on expiry, logout, or revocation. Clear stale markers when a connection drops.
+- [ ] Let each person choose which friends can see their position and for how long.
+- [ ] Show active recipients and provide a visible **Stop sharing** control.
+- [ ] Check permission on the server before every update. End access on expiry, logout, removal, or revocation.
+- [ ] Display authorized friends on the map with timestamps, stale-location warnings, and distance estimates.
 
 ### Testing and deployment
 
-- [ ] Add automated tests for registration, session expiry, friend requests, and sharing permissions.
-- [ ] Test with two devices, including permission denial, lost connections, and reconnection.
-- [ ] Deploy the frontend and backend over HTTPS, configure production cookies and allowed origins, and restrict database access to the backend.
-- [ ] Verify the complete meetup flow on mobile and desktop before release.
-
-## How location works today
-
-**My Location** takes one reading per click. To update your position, select it again. The eye-off button removes the marker and accuracy circle. The map may stay centered on the same area.
-
-The dashboard keeps the reading in React state and clears it on reload. It does not send the coordinates to the FriendTrack API, MongoDB, or other users. The browser requests map tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), so the tile provider can infer the area being viewed.
+- [ ] Add repeatable tests for session expiry, request permissions, reconnection, and location consent.
+- [ ] Test on separate mobile devices under intermittent connectivity.
+- [ ] Deploy over HTTPS with secure cookies, restricted database access, and WebSocket support.
 
 ## Technology stack
 
-| Area | Tools |
+| Layer | Tools |
 | --- | --- |
-| Interface | React, Vite, React Router, CSS, Lucide React |
-| Maps and location | Leaflet, React Leaflet, OpenStreetMap, browser Geolocation API |
-| API and storage | Node.js, Express, Axios, MongoDB Atlas, Mongoose |
+| Frontend | React, Vite, React Router, Axios, Lucide React, CSS |
+| Maps | Leaflet, React Leaflet, OpenStreetMap, browser Geolocation API |
+| Backend | Node.js, Express, Socket.IO |
+| Database | MongoDB Atlas or local MongoDB, Mongoose |
 | Authentication | bcryptjs, jsonwebtoken, cookie-parser, express-rate-limit |
-| Real-time connections | Socket.IO, currently used for connection events only |
 
 ## Quick start
 
@@ -94,7 +69,7 @@ npm --prefix server ci
 npm --prefix client ci
 ```
 
-If you already have the project, open the folder containing both `client/` and `server/`. Skip cloning and keep your working database connection.
+For an existing checkout, skip the clone and run the two npm commands from the directory containing `client/` and `server/`. If a folder has no lockfile, use `npm install` in that folder instead of `npm ci`.
 
 ### 2. Configure the backend
 
@@ -113,7 +88,9 @@ Generate a private signing secret once with Node.js. Paste the output into `JWT_
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-**Using MongoDB Atlas?** Follow the [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/) and replace only the `MONGO_URI` line.
+**MongoDB Atlas setup**
+
+ Follow the [Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/) and replace only the `MONGO_URI` line.
 
 1. Create a database user with `readWrite` access to the `friendtrack` database. Use a unique, strong password.
 2. Add the IP address of the machine running the backend to the project's IP access list. For local development, choose **Add Your Current IP Address** from that machine.
@@ -147,67 +124,79 @@ npm --prefix client run dev -- --port 5173 --strictPort
 
 Open [http://localhost:5173](http://localhost:5173). Use `localhost` consistently for the browser and API. If you change the frontend port, update `CLIENT_URL` and restart Express. If you change the API port, also update `baseURL` in `client/src/services/api.js`.
 
-## Try the dashboard
+### 4. Verify live updates
 
-1. Choose **Create Account**. Enter a name, an unused email, and a test password with at least 12 characters and no more than 72 UTF-8 bytes.
-2. Open **Profile**, copy your Friend ID, and refresh the page. Your session and Friend ID should remain available.
-3. Open **Live Map** and select **My Location**. If you allow access, check the marker, accuracy, and timestamp. If you deny access, the dashboard should explain how to enable permission.
-4. Remove the marker with the eye-off button. Open **Friends** and confirm the same Friend ID appears.
-5. Sign out and visit [the dashboard](http://localhost:5173/dashboard) directly. The app should return you to the sign-in screen.
-6. Sign in again. Your Friend ID should match the one you copied in step 2.
+Sign in and open **Friends**. Look for **Live updates on** beside **Refresh**. The client uses the origin from the Axios API URL and connects over WebSocket at `/api/socket.io`. Both services use the same HTTP-only session cookie. No separate notification server is required.
 
-## Test a friend request
+If you are upgrading an older checkout that lacks the Socket.IO packages, run these commands from the project root and restart both services.
 
-Use two separate browser profiles or different browsers so the accounts have independent cookies. You can run the whole test in the dashboard without Postman.
+```sh
+npm --prefix client install socket.io-client@4
+npm --prefix server install socket.io@4
+```
 
-1. Sign in to account A in one browser and account B in the other. Copy each account’s ID from **Friends**.
-2. In account A, search for A’s own ID. Expect **This is your own Friend ID**.
-3. Search for B’s ID. Check the name before continuing. If the accounts have no existing relationship, select **Add Friend** once.
-4. Refresh A’s dashboard and search for B again. Expect **Request Sent**.
-5. In account B, search for A. Expect **Request Received**. Neither side should see a second **Add Friend** button for the same pair.
+## Test with two accounts
 
-The test ends with a pending request. Accepting and declining requests are still on the roadmap. Search again to refresh the status.
+Use two browser profiles or a regular window and an incognito window. Sign in with a different test account in each. You can run the full check in the dashboard without Postman.
+
+| Step | Action | Expected result |
+| --- | --- | --- |
+| 1 | In account B, copy the ID from **Profile** and switch to **Live Map**. | B can receive a notification while viewing the map. |
+| 2 | In account A, open **Friends**, search for B’s ID, and select **Add Friend**. | B appears under **Sent requests**. B sees a banner and the bell count increases. |
+| 3 | In B, select the bell and choose **Accept**. | A receives an acceptance notice. Both accounts list each other under **My friends**. |
+| 4 | In A, select **My Location** and grant permission. | Only A sees the new marker. Sharing stays off for both accounts. |
+| 5 | Remove the test friendship. Send another request and try **Cancel** or **Decline**. | Both lists update automatically. A second request for the same pending pair is rejected. |
+
+To check reconnection, disconnect one browser from the network, change a request in the other, and reconnect. The returning browser should fetch the current list. The bell counts pending requests, so opening it alone does not clear the count.
+
+## How notifications work
+
+```mermaid
+sequenceDiagram
+    participant A as Sender
+    participant S as FriendTrack server
+    participant DB as MongoDB
+    participant B as Recipient
+    A->>S: Send a friend request
+    S->>DB: Save the pending request
+    DB-->>S: Confirm the write
+    S-->>A: friends:changed
+    S-->>B: friends:changed
+    B->>S: Fetch connections with the session cookie
+    S-->>B: Return the updated lists
+    B->>B: Update the bell and show the banner
+```
+
+- **Authentication.** The server verifies the JWT and the active MongoDB session before joining a private account room. It rechecks the session periodically and before sending updates.
+- **Delivery.** After a successful create, accept, decline, cancel, or removal, the server sends `friends:changed` to the two accounts involved. The event contains no profile or location data.
+- **Refresh.** Each connected dashboard fetches its own lists from `GET /api/friends/connections`. A new incoming request or acceptance triggers a short banner. The lists also update after reconnection.
+- **Fallback.** When the socket is disconnected, the visible dashboard retries every minute. **Refresh** remains available. Notifications appear inside the open app. Background push notifications are not implemented.
 
 ## API reference
 
-The local API runs at `http://localhost:5000`. Send JSON bodies with `Content-Type: application/json` and keep cookies enabled between requests. The profile, logout, and friend routes require a signed-in session.
+The default API origin is `http://localhost:5000`. Send POST bodies with `Content-Type: application/json`. The profile, logout, and friend routes require a signed-in session. The Axios client must use `withCredentials: true`.
 
-| Method | Path | Request body | Expected result |
+| Method | Path | Body | Result |
 | --- | --- | --- | --- |
-| GET | `/` | None | `200` · Server status |
-| POST | `/api/auth/register` | `name`, `email`, `password` | `201` · Create account and start session |
-| POST | `/api/auth/login` | `email`, `password` | `200` · Start a new session |
-| GET | `/api/auth/me` | None | `200` · Return the signed-in profile |
-| POST | `/api/auth/logout` | `{}` | `200` · Invalidate the session and clear the cookie |
-| GET | `/api/friends/search/:friendId` | None | `200` · Public profile and relationship |
-| POST | `/api/friends/request` | `friendId` | `201` · Pending request with ID and creation time |
+| GET | `/` | — | Server status |
+| POST | `/api/auth/register` | `name`, `email`, `password` | Create an account and start a session |
+| POST | `/api/auth/login` | `email`, `password` | Start a session |
+| GET | `/api/auth/me` | — | Signed-in profile |
+| POST | `/api/auth/logout` | `{}` | Invalidate the session and clear the cookie |
+| GET | `/api/friends/search/:friendId` | — | Public profile and relationship |
+| POST | `/api/friends/request` | `friendId` | Create a pending request |
+| GET | `/api/friends/connections` | — | `incoming`, `sent`, and `friends` lists |
+| POST | `/api/friends/connections/:id/accept` | `{}` | Recipient accepts a pending request |
+| POST | `/api/friends/connections/:id/decline` | `{}` | Recipient declines a pending request |
+| POST | `/api/friends/connections/:id/cancel` | `{}` | Sender cancels a pending request |
+| POST | `/api/friends/connections/:id/remove` | `{}` | Either participant removes an accepted friendship |
 
-### Friend search and request
+**Use the right ID.** Search and request creation use the public `friendId`, such as `FT-ABC123DEF456`. The four connection actions use the MongoDB relationship `id` returned in a list entry.
 
-Replace the example ID with the other account’s Friend ID. It must start with `FT-` followed by 12 hexadecimal characters.
+<details>
+<summary>Example request, response and status codes</summary>
 
-**Example response for `GET /api/friends/search/FT-ABC123DEF456`**
-
-```json
-{
-  "success": true,
-  "user": {
-    "name": "Demo Friend",
-    "friendId": "FT-ABC123DEF456",
-    "profileImage": ""
-  },
-  "relationship": "none"
-}
-```
-
-| Relationship | What the signed-in user sees |
-| --- | --- |
-| `none` | **Add Friend** |
-| `request_sent` | **Request Sent** |
-| `request_received` | **Request Received** |
-| `friends` | **Friends** for an accepted relationship. The acceptance flow is planned. |
-
-**Example body for `POST /api/friends/request`**
+For `POST /api/friends/request`, replace the example value with the recipient’s Friend ID. The server identifies the sender from the session.
 
 ```json
 {
@@ -215,43 +204,49 @@ Replace the example ID with the other account’s Friend ID. It must start with 
 }
 ```
 
-The server identifies the sender from the session cookie. The client supplies only the recipient’s Friend ID.
-
-| Status | What to check |
-| --- | --- |
-| `400` | Check the ID format and make sure you used a different account’s ID. |
-| `401` | Sign in again and check that the browser sends the session cookie. |
-| `404` | Copy the ID directly from the other account. |
-| `409` | A request already exists in either direction, or the two users are already friends. Search again to see the current status. |
-| `429` | Search and request creation share a limit of 30 requests per account per minute. Wait before retrying. |
-
-<details>
-<summary>Example profile response and session behavior</summary>
-
-### Example profile response
+After sending, the sender’s `GET /api/friends/connections` response might look like this.
 
 ```json
 {
-  "success": true,
-  "message": "Profile fetched successfully",
-  "user": {
-    "id": "674abc123456789012345678",
-    "name": "Demo User",
-    "email": "demo@example.com",
-    "friendId": "FT-A72F91BC438D",
-    "profileImage": "",
-    "createdAt": "2026-12-30T10:00:00.000Z"
-  }
+  "incoming": [],
+  "sent": [
+    {
+      "id": "674abc123456789012345678",
+      "name": "Demo Friend",
+      "friendId": "FT-ABC123DEF456"
+    }
+  ],
+  "friends": []
 }
 ```
 
-### Session behavior
+The sender can cancel that request with `POST /api/friends/connections/674abc123456789012345678/cancel` and an empty JSON object `{}`.
 
-- The server hashes passwords with bcrypt and stores the hash in MongoDB.
-- Registration and login set a one-hour JWT in the HTTP-only `token` cookie. Axios includes it with requests through `withCredentials: true`.
-- The authentication middleware verifies the token and checks the session ID against MongoDB. Signing in on another device replaces the previous session.
-- The client checks the session at startup and every minute. A `401` from `/api/auth/me` is expected when signed out.
-- Registration and login share a limit of 20 requests per IP address in 15 minutes.
+| Search relationship | Dashboard label |
+| --- | --- |
+| `none` | Add Friend |
+| `request_sent` | Request Sent |
+| `request_received` | Request Received |
+| `friends` | Friends |
+
+| HTTP status | What to check |
+| --- | --- |
+| `400` | The Friend ID must contain `FT-` followed by 12 hexadecimal characters. Use another account’s ID. Check the relationship ID and action for connection requests. |
+| `401` | Sign in again and check that the session cookie is sent. |
+| `404` | The user was not found, or the action is no longer available to this account. Refresh the list. |
+| `409` | The two users are already friends or have a pending request in either direction. |
+| `415` | Send JSON with the correct content type, including `{}` for actions without fields. |
+| `429` | Wait before retrying a rate-limited request. |
+
+</details>
+
+<details>
+<summary>Account and session details</summary>
+
+- Registration requires a name, an unused email address, and a password of at least 12 characters and at most 72 UTF-8 bytes.
+- Registration and login set a one-hour JWT in the HTTP-only `token` cookie. The server checks the session ID against MongoDB. Signing in again on another device replaces the previous session.
+- The client checks the session at startup and every minute. A `401` response from `/api/auth/me` is expected when signed out.
+- Friend search returns the public name, Friend ID, profile image, and relationship. It excludes email and coordinates.
 
 </details>
 
@@ -261,10 +256,11 @@ The server identifies the sender from the session cookie. The client supplies on
 ```text
 FriendTrack/
 ├── client/src/
-│   ├── components/    LiveMap.jsx, Sidebar.jsx
+│   ├── components/    LiveMap.jsx, Sidebar.jsx, Connections.jsx
+│   ├── hooks/         useFriendUpdates.js
 │   ├── pages/         Auth.jsx, Dashboard.jsx
 │   ├── services/      api.js
-│   ├── styles/        Auth.css, Dashboard.css
+│   ├── styles/        Auth.css, Dashboard.css, FriendUpdates.css
 │   ├── App.jsx
 │   ├── index.css
 │   └── main.jsx
@@ -273,7 +269,8 @@ FriendTrack/
 │   ├── controllers/   authController.js, friendController.js
 │   ├── middleware/    authMiddleware.js
 │   ├── models/        User.js, Friendship.js
-│   ├── routes/        authRoutes.js, friendRoutes.js
+│   ├── routes/        authRoutes.js, friendRoutes.js, connections.js
+│   ├── friendUpdates.js
 │   └── server.js
 ├── .gitignore
 ├── LICENSE
@@ -292,9 +289,15 @@ FriendTrack/
 | Server selection timeout | Confirm that the cluster is running and the backend machine's current public IP is on the Atlas access list. |
 | Login succeeds but the dashboard redirects | Check the browser origin, `CLIENT_URL`, Axios credentials, and the `token` cookie. Avoid mixing `localhost` and `127.0.0.1` in browser URLs. |
 | Both windows show the same account | Use different browser profiles. Two regular tabs share the same cookie. |
-| `415` on logout | Send an empty JSON object `{}` with the JSON content type. |
+| **Live updates paused** | Check that the browser origin matches `CLIENT_URL`. Inspect the WebSocket connection to `/api/socket.io` and confirm the session cookie covers that path. |
+| Requests update only after a refresh | Check that both services are running and both use the same Socket.IO path. If deployed behind a proxy, forward WebSocket upgrades. |
+| Connection action fails | Use the relationship `id` from the current list. Only the sender can cancel and only the recipient can accept or decline. |
 | Location permission denied | Allow location in the browser and operating system. Use localhost for development and HTTPS when deployed. |
 | Blank map | Check that Leaflet CSS is imported, the map container has a nonzero height, and the browser can load map tiles. |
+
+### Deployment note
+
+The current Socket.IO implementation uses rooms in a single Node.js process. Running multiple instances requires routing events across processes. Use HTTPS and secure production cookies before making the service public.
 
 ## Author and license
 
