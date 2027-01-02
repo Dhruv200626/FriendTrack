@@ -7,9 +7,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const http = require("http");
 const cookieParser = require("cookie-parser");
-const { Server } = require("socket.io");
 
-// Load environment variables
 dotenv.config();
 
 // ==========================================
@@ -17,8 +15,12 @@ dotenv.config();
 // ==========================================
 
 const connectDB = require("./config/db");
+
 const authRoutes = require("./routes/authRoutes");
+
 const friendRoutes = require("./routes/friendRoutes");
+
+const setupFriendUpdates = require("./friendUpdates");
 
 // ==========================================
 // INITIALIZE EXPRESS SERVER
@@ -30,8 +32,9 @@ const server = http.createServer(app);
 
 const PORT = process.env.PORT || 5000;
 
-const CLIENT_URL =
-  process.env.CLIENT_URL || "http://localhost:5173";
+const CLIENT_URL = new URL(
+  process.env.CLIENT_URL || "http://localhost:5173"
+).origin;
 
 // ==========================================
 // CORS CONFIGURATION
@@ -40,7 +43,9 @@ const CLIENT_URL =
 app.use(
   cors({
     origin: CLIENT_URL,
+
     credentials: true,
+
     methods: [
       "GET",
       "POST",
@@ -48,6 +53,7 @@ app.use(
       "DELETE",
       "PATCH"
     ],
+
     allowedHeaders: [
       "Content-Type",
       "Authorization"
@@ -59,85 +65,68 @@ app.use(
 // MIDDLEWARE
 // ==========================================
 
-// Parse JSON data
-app.use(express.json({ limit: "20kb" }));
+app.use(
+  express.json({
+    limit: "20kb"
+  })
+);
 
-// Parse form data
-app.use(express.urlencoded({
-  extended: true,
-  limit: "20kb"
-}));
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: "20kb"
+  })
+);
 
-// Parse authentication cookies
 app.use(cookieParser());
 
-// Disable Express identification header
 app.disable("x-powered-by");
 
 // ==========================================
-// SOCKET.IO CONFIGURATION
+// SOCKET.IO INITIALIZATION
 // ==========================================
 
-const io = new Server(server, {
-  cors: {
-    origin: CLIENT_URL,
-    methods: ["GET", "POST"],
-    credentials: true
-  }
-});
+setupFriendUpdates(
+  app,
+  server,
+  CLIENT_URL
+);
 
 // ==========================================
 // HOME API
 // ==========================================
 
 app.get("/", (req, res) => {
+
   res.status(200).json({
     success: true,
     message: "Welcome to FriendTrack API",
     status: "Server Running",
-    version: "1.0.0"
+    version: "1.1.0",
+    socketIO: "Enabled"
   });
+
 });
 
 // ==========================================
 // API ROUTES
 // ==========================================
 
-// Authentication routes
 app.use("/api/auth", authRoutes);
+
 app.use("/api/friends", friendRoutes);
 
-// Future routes
-// app.use("/api/friends", friendRoutes);
-// app.use("/api/location", locationRoutes);
-// app.use("/api/users", userRoutes);
-
 // ==========================================
-// SOCKET.IO CONNECTION
-// ==========================================
-
-io.on("connection", (socket) => {
-
-  console.log("Socket connected:", socket.id);
-
-  // Authenticated location sharing
-  // will be implemented in a future phase.
-
-  socket.on("disconnect", () => {
-    console.log("Socket disconnected:", socket.id);
-  });
-
-});
-
-// ==========================================
-// HANDLE INVALID API ROUTES
+// HANDLE INVALID ROUTES
 // ==========================================
 
 app.use((req, res) => {
+
   res.status(404).json({
     success: false,
     message: "API route not found"
   });
+
 });
 
 // ==========================================
@@ -155,13 +144,16 @@ app.use((err, req, res, next) => {
   const status = err.status || 500;
 
   return res.status(status).json({
+
     success: false,
+
     message:
       status === 400
         ? "Invalid request"
         : status === 413
         ? "Request too large"
         : "Internal server error"
+
   });
 
 });
@@ -171,31 +163,33 @@ app.use((err, req, res, next) => {
 // ==========================================
 
 const startServer = async () => {
+
   try {
 
-    // Check MongoDB configuration
     if (!process.env.MONGO_URI) {
-      throw new Error("MONGO_URI is missing in .env");
+      throw new Error(
+        "MONGO_URI is missing in .env"
+      );
     }
 
-    // Check JWT configuration
     if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is missing in .env");
+      throw new Error(
+        "JWT_SECRET is missing in .env"
+      );
     }
 
-    // Connect MongoDB
     await connectDB();
 
-    // Start backend
     server.listen(PORT, () => {
 
       console.log("====================================");
       console.log("     FRIENDTRACK BACKEND SERVER     ");
       console.log("====================================");
       console.log("MongoDB        : Connected");
-      console.log("Authentication : Routes Loaded");
+      console.log("Authentication : Enabled");
       console.log("Cookie Parser  : Enabled");
-      console.log("Socket.IO      : Initialized");
+      console.log("Socket.IO      : Enabled");
+      console.log("Notifications  : Enabled");
       console.log(`Backend        : http://localhost:${PORT}`);
       console.log(`Frontend       : ${CLIENT_URL}`);
       console.log("====================================");
@@ -204,11 +198,15 @@ const startServer = async () => {
 
   } catch (error) {
 
-    console.error("Server startup failed:", error.message);
+    console.error(
+      "Server startup failed:",
+      error.message
+    );
 
     process.exit(1);
 
   }
+
 };
 
 startServer();

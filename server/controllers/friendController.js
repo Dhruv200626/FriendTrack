@@ -210,6 +210,12 @@ const sendFriendRequest = async (req, res) => {
       pairKey,
       status: "pending"
     });
+    // Send real-time notification
+
+req.app.get("friendUpdates")?.(
+  request.sender,
+  request.receiver
+);
 
     return res.status(201).json({
       success: true,

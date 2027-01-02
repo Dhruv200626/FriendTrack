@@ -1,118 +1,148 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import api from "../services/api";
 
 const sections = [
   [
     "incoming",
     "Incoming requests",
-    ["Accept", "Decline"],
+    ["Accept", "Decline"]
   ],
   [
     "sent",
     "Sent requests",
-    ["Cancel"],
+    ["Cancel"]
   ],
   [
     "friends",
     "My friends",
-    ["Remove"],
-  ],
+    ["Remove"]
+  ]
 ];
 
-export default function Connections({ api }) {
-  const [groups, setGroups] = useState(null);
-  const [version, setVersion] = useState(0);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState("");
+export default function Connections({
+  feed,
+  setUser,
+  onChange
+}) {
 
-  useEffect(() => {
-    let active = true;
+  const {
+    groups,
+    error,
+    refresh,
+    loading,
+    live
+  } = feed;
 
-    api
-      .get("/friends/connections")
-      .then(({ data }) => {
-        if (active) {
-          setGroups(data);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-              "Cannot load friends."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setBusy(false);
-        }
-      });
+  const [busy, setBusy] = useState(false);
 
-    return () => {
-      active = false;
-    };
-  }, [api, version]);
+  const [failure, setFailure] = useState("");
 
-  function refresh() {
-    setError("");
-    setBusy(true);
-    setVersion((v) => v + 1);
-  }
+  // ======================================
+  // MANAGE FRIEND REQUESTS
+  // ======================================
 
   async function act(person, label) {
+
+    if (busy) return;
+
     if (
       label === "Remove" &&
       !window.confirm(
-        "Remove " + person.name + "?"
+        `Remove ${person.name}?`
       )
     ) {
       return;
     }
 
     setBusy(true);
-    setError("");
+
+    setFailure("");
 
     try {
+
       await api.post(
-        "/friends/connections/" +
-          person.id +
-          "/" +
-          label.toLowerCase(),
+        `/friends/connections/${person.id}/${label.toLowerCase()}`,
         {}
       );
 
-      setGroups(null);
+      onChange();
+
       refresh();
+
     } catch (err) {
-      setError(
+
+      if (err.response?.status === 401) {
+        setUser(null);
+        return;
+      }
+
+      setFailure(
         err.response?.data?.message ||
-          "Request failed. Refresh to check."
+          "Request failed."
       );
 
+      refresh();
+
+    } finally {
+
       setBusy(false);
+
     }
+
   }
 
   return (
+
     <section
       className="connections"
-      aria-busy={busy}
+      aria-busy={busy || loading}
     >
-      <button
-        type="button"
-        disabled={busy}
-        onClick={refresh}
-      >
-        {busy ? "Updating…" : "Refresh"}
-      </button>
 
-      {error && (
-        <p role="alert">{error}</p>
+      {/* LIVE CONNECTION STATUS */}
+
+      <div className="ft-live-toolbar">
+
+        <span
+          className={
+            live ? "ft-live" : "ft-waiting"
+          }
+        >
+          {live
+            ? "Live updates on"
+            : "Live updates paused"}
+        </span>
+
+        <button
+          type="button"
+          disabled={busy || loading}
+          onClick={() => {
+            setFailure("");
+            refresh();
+          }}
+        >
+          {busy || loading
+            ? "Updating..."
+            : "Refresh"}
+        </button>
+
+      </div>
+
+      {/* ERROR MESSAGE */}
+
+      {(failure || error) && (
+        <p role="alert">
+          {failure || error}
+        </p>
       )}
+
+      {/* FRIEND LISTS */}
 
       {groups &&
         sections.map(([key, title, actions]) => (
+
           <section key={key}>
+
             <h3>
               {title} ({groups[key].length})
             </h3>
@@ -122,11 +152,14 @@ export default function Connections({ api }) {
             )}
 
             {groups[key].map((person) => (
+
               <div
                 className="connection-row"
                 key={person.id}
               >
+
                 <div>
+
                   <strong>
                     {person.name}
                   </strong>
@@ -134,24 +167,34 @@ export default function Connections({ api }) {
                   <small>
                     {person.friendId}
                   </small>
+
                 </div>
 
                 {actions.map((label) => (
+
                   <button
                     type="button"
                     key={label}
-                    disabled={busy}
+                    disabled={busy || loading}
                     onClick={() =>
                       act(person, label)
                     }
                   >
                     {label}
                   </button>
+
                 ))}
+
               </div>
+
             ))}
+
           </section>
+
         ))}
+
     </section>
+
   );
+
 }

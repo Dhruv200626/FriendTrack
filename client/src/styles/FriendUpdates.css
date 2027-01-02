@@ -1,0 +1,225 @@
+/* ======================================
+   NOTIFICATION BELL
+====================================== */
+
+.dashboard .ft-bell {
+  position: relative;
+
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 42px;
+
+  width: 42px;
+  height: 42px;
+
+  padding: 0;
+
+  color: #334155;
+  background: #ffffff;
+
+  border: 1px solid #dbe3ef;
+  border-radius: 50%;
+
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+
+.dashboard .ft-bell:hover {
+  color: #2563eb;
+  background: #eff6ff;
+  transform: translateY(-2px);
+}
+
+/* Notification count */
+
+.ft-bell span {
+  position: absolute;
+
+  top: -6px;
+  right: -6px;
+
+  min-width: 21px;
+
+  padding: 3px 5px;
+
+  background: #ef4444;
+  color: white;
+
+  border: 2px solid white;
+  border-radius: 50px;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  line-height: 1.1;
+}
+
+/* ======================================
+   NOTIFICATION BANNER
+====================================== */
+
+.ft-notices:empty {
+  display: none;
+}
+
+.ft-notices button {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  width: 100%;
+
+  padding: 15px 24px;
+
+  text-align: left;
+
+  background: #eff6ff;
+  color: #1d4ed8;
+
+  border: none;
+  border-bottom: 1px solid #bfdbfe;
+
+  font-size: 14px;
+  font-weight: 500;
+
+  overflow-wrap: anywhere;
+
+  animation: notificationSlide 0.3s ease;
+}
+
+.ft-notices svg {
+  flex-shrink: 0;
+}
+
+/* ======================================
+   LIVE STATUS TOOLBAR
+====================================== */
+
+.ft-live-toolbar {
+  display: flex;
+
+  grid-column: 1 / -1;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  padding-bottom: 12px;
+
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ft-live-toolbar span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ft-live-toolbar span::before {
+  content: "";
+
+  display: inline-block;
+
+  vertical-align: middle;
+
+  width: 9px;
+  height: 9px;
+
+  margin-right: 8px;
+
+  border-radius: 50%;
+
+  background: currentColor;
+}
+
+/* Connected */
+
+.ft-live {
+  color: #059669;
+}
+
+/* Disconnected */
+
+.ft-waiting {
+  color: #d97706;
+}
+
+/* Refresh button */
+
+.ft-live-toolbar button {
+  color: #2563eb;
+  background: #eff6ff;
+
+  border: none;
+
+  padding: 10px 16px;
+
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.ft-live-toolbar button:hover {
+  background: #dbeafe;
+}
+
+/* ======================================
+   ANIMATION
+====================================== */
+
+@keyframes notificationSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ======================================
+   MOBILE RESPONSIVE
+====================================== */
+
+@media (max-width: 460px) {
+
+  .dashboard .dashboard-header {
+    flex-wrap: wrap;
+  }
+
+  .dashboard .header-actions {
+    gap: 8px;
+  }
+
+  .dashboard .header-title {
+    flex: 1 1 92px;
+  }
+
+  .dashboard .ft-bell {
+    flex-basis: 34px;
+
+    width: 34px;
+    height: 34px;
+  }
+
+  .dashboard .header-actions .privacy-status {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .ft-notices button {
+    font-size: 13px;
+    padding: 12px;
+  }
+
+}

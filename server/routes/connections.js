@@ -135,6 +135,10 @@ router.post("/:id/:action", async (req, res, next) => {
         message: "Action unavailable. Refresh the list.",
       });
     }
+    req.app.get("friendUpdates")?.(
+  changed.sender,
+  changed.receiver
+);
 
     res.json({
       success: true,
