@@ -38,5 +38,10 @@ router.post(
   friendLimiter,
   sendFriendRequest
 );
+router.use(
+  "/connections",
+  protect,
+  require("./connections")
+);
 
 module.exports = router;

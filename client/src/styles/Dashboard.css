@@ -2,7 +2,33 @@
    MAIN DASHBOARD
 ===================================== */
 
+body {
+  margin: 0;
+}
+
+.dashboard,
+.dashboard * {
+  box-sizing: border-box;
+}
+
+.dashboard :where(h1, h2, h3, h4, p) {
+  margin: 0;
+}
+
+.dashboard :where(button, input) {
+  font-family: inherit;
+}
+
+.dashboard button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
 .dashboard {
+  width: 100%;
+  color: #0f172a;
+  text-align: left;
+  line-height: 1.45;
   display: flex;
   height: 100vh;
   height: 100dvh;
@@ -94,6 +120,9 @@
 ===================================== */
 
 .sidebar-menu {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -233,6 +262,7 @@
 }
 
 .dashboard-header {
+  flex-shrink: 0;
   background: #ffffff;
   padding: 20px 32px;
   display: flex;
@@ -253,6 +283,9 @@
 }
 
 .dashboard-header p {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 14px;
   color: #64748b;
   margin-top: 4px;
@@ -279,6 +312,9 @@
 }
 
 .dashboard-content {
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
   padding: 32px;
   flex: 1;
   overflow-y: auto;
@@ -299,6 +335,7 @@
   isolation: isolate;
 }
 
+.map-section .leaflet-container,
 .live-map {
   height: 100%;
   width: 100%;
@@ -387,18 +424,50 @@
    FRIENDS PAGE
 ===================================== */
 
+.friends-page {
+  container-type: inline-size;
+}
+
 .friends-container {
-  max-width: 850px;
-  margin: 15px auto;
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+
+.friends-container > * {
+  min-width: 0;
+}
+
+@container (min-width: 880px) {
+  .friends-container {
+    grid-template-columns: minmax(0, 1.4fr) minmax(365px, 1fr);
+  }
+}
+
+.friends-container .section-heading > div,
+.location-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.friends-container .friend-id-box {
+  min-height: 54px;
+  padding: 8px 12px;
+  margin-top: 24px;
+  font-size: 16px;
+}
+
+.friends-container .friend-id-box button {
+  padding: 9px 12px;
 }
 
 .search-card,
 .my-id-card {
   background: #ffffff;
-  padding: 32px;
+  padding: 26px;
   border-radius: 22px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 8px 25px #0f172a05;
@@ -439,7 +508,7 @@
 .friend-search {
   display: flex;
   gap: 15px;
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .friend-input {
@@ -616,6 +685,7 @@
 ===================================== */
 
 .friend-message {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -643,6 +713,7 @@
 ===================================== */
 
 .friend-id-box {
+  flex-wrap: wrap;
   background: #eff6ff;
   color: #2563eb;
   margin: 25px 0 0;
@@ -767,6 +838,7 @@
 ===================================== */
 
 .dashboard-error {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -819,6 +891,144 @@
   }
 }
 
+/* Friend lists occupy a full grid row, separate from the two cards. */
+
+.friends-container > .connections {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+  margin: 0;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 25px #0f172a05;
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 790px) {
+  .friends-container > .connections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.connections > button,
+.connections > p {
+  grid-column: 1 / -1;
+}
+
+.connections > section {
+  align-self: stretch;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 15px;
+  border: 1px solid #e5ebf3;
+  background: #f8fafc;
+}
+
+.connections h3 {
+  color: #0f172a;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.connections p {
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.connections [role="alert"] {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.connection-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 16px;
+}
+
+.connection-row + .connection-row {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 16px;
+}
+
+.connection-row > div {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.connection-row strong {
+  display: block;
+  color: #0f172a;
+  font-size: 15px;
+}
+
+.connection-row small {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-family: monospace;
+}
+
+.connections button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #2563eb;
+  color: white;
+  transition: background-color 0.2s ease;
+}
+
+.connections button:hover {
+  background: #1d4ed8;
+}
+
+.connections > button {
+  justify-self: end;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.connections > button:hover {
+  background: #dbeafe;
+}
+
+/* The last action is Decline, Cancel or Remove. */
+.connection-row button:last-child {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #be123c;
+}
+
+.connection-row button:last-child:hover {
+  background: #ffe4e6;
+}
+
+@media (min-width: 769px) and (max-height: 640px) {
+  .sidebar { padding-block: 12px; }
+  .sidebar-logo { margin-bottom: 16px; }
+  .collapse-btn { top: 19px; }
+  .sidebar-menu { gap: 4px; }
+  .menu-item { padding-block: 11px; }
+  .sidebar-profile { padding-block: 10px; }
+  .dashboard-header { padding-block: 12px; }
+  .dashboard-content { padding-block: 18px; }
+}
+
 /* =====================================
    MOBILE RESPONSIVE
 ===================================== */
@@ -844,6 +1054,7 @@
   }
 
   .sidebar-menu {
+    overflow: visible;
     flex-direction: row;
     justify-content: space-around;
   }
@@ -852,7 +1063,8 @@
     flex-direction: column;
     justify-content: center;
     gap: 5px;
-    padding: 8px 15px;
+    padding: 8px 6px;
+    flex: 1 1 0;
     font-size: 11px;
   }
 
@@ -936,6 +1148,11 @@
     min-width: 46px;
   }
 
+  .friends-container > .connections {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
   .friend-search {
     flex-direction: column;
   }
@@ -977,6 +1194,20 @@
     padding: 9px;
   }
 
+}
+
+@media (max-width: 420px) {
+  .header-actions { gap: 6px; }
+  .dashboard-header { gap: 8px; padding-inline: 12px; }
+  .section-heading { gap: 10px; }
+  .friends-container .friend-id-box { font-size: 14px; }
+  .friends-container .friend-id-box button { width: 100%; }
+  .friends-container .friend-id-box { justify-content: center; }
+  .location-card { gap: 8px; padding: 10px; }
+  .location-details h3 { font-size: 14px; }
+  .location-details p { font-size: 12px; }
+  .profile-card { padding: 18px; }
+  .profile-card .friend-id-box { justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
